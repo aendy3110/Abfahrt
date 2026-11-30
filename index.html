@@ -89,9 +89,7 @@
       line-height: 1;
     }
 
-    .star-btn.active {
-      color: var(--amber);
-    }
+    .star-btn.active { color: var(--amber); }
 
     .station-sub {
       font-size: 0.76rem;
@@ -163,6 +161,7 @@
       border-bottom: 1px solid var(--border);
       overflow-x: auto;
       scrollbar-width: none;
+      align-items: center;
     }
     .fav-bar::-webkit-scrollbar { display: none; }
 
@@ -185,6 +184,18 @@
       font-weight: 700;
     }
 
+    .fav-add-btn {
+      background: transparent;
+      border: 1px dashed var(--amber);
+      color: var(--amber);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
     /* Alarm-Banner */
     .alarm-banner {
       display: none;
@@ -198,9 +209,7 @@
       color: var(--text);
     }
 
-    .alarm-banner.visible {
-      display: flex;
-    }
+    .alarm-banner.visible { display: flex; }
 
     .alarm-banner.ringing {
       background: rgba(50, 215, 75, 0.22);
@@ -224,7 +233,7 @@
       white-space: nowrap;
     }
 
-    /* Einstellungen & Suche (ausklappbar) */
+    /* Filter-Drawer für aktuelle Haltestelle */
     .drawer {
       display: none;
       padding: 14px 16px;
@@ -234,11 +243,9 @@
       gap: 12px;
     }
 
-    .drawer.open {
-      display: flex;
-    }
+    .drawer.open { display: flex; }
 
-    .drawer-section-title {
+    .section-title {
       font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.7px;
@@ -252,8 +259,8 @@
       flex-wrap: wrap;
     }
 
-    .drawer input[type="text"],
-    .drawer input[type="number"] {
+    input[type="text"],
+    input[type="number"] {
       background: var(--panel-light);
       border: 1px solid var(--border);
       color: var(--text);
@@ -264,7 +271,7 @@
       min-width: 110px;
     }
 
-    .drawer button.primary {
+    button.primary {
       background: var(--amber);
       color: #000;
       border: none;
@@ -272,6 +279,17 @@
       padding: 9px 14px;
       border-radius: 9px;
       font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #24242c;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 0.82rem;
       cursor: pointer;
     }
 
@@ -299,20 +317,94 @@
       font-weight: 600;
     }
 
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Modal: Neue Haltestelle hinzufügen */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px 14px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      margin-top: env(safe-area-inset-top, 10px);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+
+    .close-btn {
+      background: #24242c;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .selected-pill {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .selected-pill.visible { display: flex; }
+
     .search-results {
       list-style: none;
       max-height: 170px;
       overflow-y: auto;
       border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--panel);
+      background: #0f0f13;
       display: none;
       margin-top: 6px;
     }
 
-    .search-results.visible {
-      display: block;
-    }
+    .search-results.visible { display: block; }
 
     .search-results li {
       padding: 9px 12px;
@@ -333,13 +425,11 @@
       font-family: monospace;
     }
 
-    .checkbox-row {
+    .modal-actions {
       display: flex;
-      align-items: center;
+      justify-content: flex-end;
       gap: 8px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     /* Tabellen-Header */
@@ -357,9 +447,7 @@
     .table-head span:last-child { text-align: right; }
 
     /* Abfahrtsliste */
-    .departures {
-      list-style: none;
-    }
+    .departures { list-style: none; }
 
     .row {
       display: grid;
@@ -374,14 +462,8 @@
 
     .row:last-child { border-bottom: none; }
     .row:active { background: #1f1f27; }
-
-    .row.too-tight {
-      opacity: 0.42;
-    }
-
-    .row.cancelled {
-      opacity: 0.7;
-    }
+    .row.too-tight { opacity: 0.42; }
+    .row.cancelled { opacity: 0.7; }
 
     .row.cancelled .direction,
     .row.cancelled .time-col {
@@ -479,7 +561,7 @@
       <div>
         <div class="station-title-row">
           <h1 id="stationName">Fürth Rathaus</h1>
-          <button class="star-btn" id="starBtn" onclick="toggleFavorite()" title="Als Favorit speichern">☆</button>
+          <button class="star-btn" id="starBtn" onclick="toggleFavorite()" title="Favorit an/aus">☆</button>
         </div>
         <div class="station-sub">
           <span class="live-dot"></span>
@@ -491,12 +573,12 @@
         <div class="clock" id="clock">--:--</div>
         <div class="icon-actions">
           <button class="icon-btn" id="wakeBtn" onclick="toggleWakeLock()" title="Display wach halten">☀ Wach</button>
-          <button class="icon-btn" id="drawerBtn" onclick="toggleDrawer()">⚙ Suche & Filter</button>
+          <button class="icon-btn" id="drawerBtn" onclick="toggleDrawer()">⚙ Filter</button>
         </div>
       </div>
     </div>
 
-    <!-- Favoriten-Schnellwahl -->
+    <!-- Favoriten-Schnellwahl + Neu-Button -->
     <div class="fav-bar" id="favBar"></div>
 
     <!-- Aktiver Wecker-Banner -->
@@ -505,29 +587,20 @@
       <button class="alarm-cancel" onclick="clearAlarm()">Aus</button>
     </div>
 
-    <!-- Ausklappbares Menü: Suche, Filter & Gehzeit (pro Haltestelle) -->
+    <!-- Filter-Drawer für aktuelle Haltestelle -->
     <div class="drawer" id="drawer">
       <div>
-        <div class="drawer-section-title">Haltestelle suchen (VGN)</div>
-        <div class="input-row">
-          <input type="text" id="searchInput" placeholder="z.B. Fürth Hauptbahnhof..." onkeydown="if(event.key==='Enter') searchStations()" />
-          <button class="primary" onclick="searchStations()">Suchen</button>
-        </div>
-        <ul class="search-results" id="searchResults"></ul>
-      </div>
-
-      <div>
-        <div class="drawer-section-title">Verkehrsmittel für diese Haltestelle</div>
-        <div class="product-chips" id="productChips">
-          <button type="button" class="prod-chip" data-prod="UBahn" onclick="toggleProductChip(this)">U-Bahn</button>
-          <button type="button" class="prod-chip" data-prod="Bus" onclick="toggleProductChip(this)">Bus</button>
-          <button type="button" class="prod-chip" data-prod="SBahn" onclick="toggleProductChip(this)">S-Bahn</button>
-          <button type="button" class="prod-chip" data-prod="Tram" onclick="toggleProductChip(this)">Tram</button>
+        <div class="section-title">Verkehrsmittel für diese Haltestelle</div>
+        <div class="product-chips" id="editProductChips">
+          <button type="button" class="prod-chip" data-prod="UBahn" onclick="this.classList.toggle('active')">U-Bahn</button>
+          <button type="button" class="prod-chip" data-prod="Bus" onclick="this.classList.toggle('active')">Bus</button>
+          <button type="button" class="prod-chip" data-prod="SBahn" onclick="this.classList.toggle('active')">S-Bahn</button>
+          <button type="button" class="prod-chip" data-prod="Tram" onclick="this.classList.toggle('active')">Tram</button>
         </div>
       </div>
 
       <div>
-        <div class="drawer-section-title">Filter für diese Haltestelle (Linie & Richtung)</div>
+        <div class="section-title">Linie & Richtung filtern</div>
         <div class="input-row">
           <input type="text" id="lineFilter" placeholder="Linie (z.B. U1)" />
           <input type="text" id="dirFilter" placeholder="Richtung (z.B. Langwasser)" />
@@ -535,10 +608,11 @@
       </div>
 
       <div>
-        <div class="drawer-section-title">Gehzeit-Puffer für diese Haltestelle</div>
+        <div class="section-title">Gehzeit-Puffer („Schaff ich noch?“)</div>
         <div class="input-row">
           <input type="number" id="walkMinutes" min="0" max="60" placeholder="Gehzeit in Min." />
-          <button class="primary" onclick="applyFilters()">Übernehmen</button>
+          <button class="secondary" onclick="resetCurrentFilters()">Zurücksetzen</button>
+          <button class="primary" onclick="applyFilters()">Speichern</button>
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="hideTooTight" />
@@ -562,16 +636,72 @@
 
   <div class="hint-footer">Tipp: Auf eine Abfahrt tippen, um einen Losgeh-Wecker zu stellen.</div>
 
+  <!-- Modal: Neue Haltestelle hinzufügen (immer frisch & leer) -->
+  <div class="modal-backdrop" id="addModal" onclick="if(event.target===this) closeAddModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Neue Haltestelle hinzufügen</h2>
+        <button class="close-btn" onclick="closeAddModal()">✕</button>
+      </div>
+
+      <div>
+        <div class="section-title">1. Haltestelle suchen</div>
+        <div class="input-row" id="modalSearchRow">
+          <input type="text" id="modalSearchInput" placeholder="z.B. Fürth Hauptbahnhof..." onkeydown="if(event.key==='Enter') searchModalStations()" />
+          <button class="primary" onclick="searchModalStations()">Suchen</button>
+        </div>
+        <div class="selected-pill" id="modalSelectedPill">
+          <span id="modalSelectedName"></span>
+          <button class="secondary" style="padding:4px 8px;font-size:0.74rem;" onclick="clearModalSelection()">Ändern</button>
+        </div>
+        <ul class="search-results" id="modalSearchResults"></ul>
+      </div>
+
+      <div>
+        <div class="section-title">2. Verkehrsmittel (optional)</div>
+        <div class="product-chips" id="modalProductChips">
+          <button type="button" class="prod-chip" data-prod="UBahn" onclick="this.classList.toggle('active')">U-Bahn</button>
+          <button type="button" class="prod-chip" data-prod="Bus" onclick="this.classList.toggle('active')">Bus</button>
+          <button type="button" class="prod-chip" data-prod="SBahn" onclick="this.classList.toggle('active')">S-Bahn</button>
+          <button type="button" class="prod-chip" data-prod="Tram" onclick="this.classList.toggle('active')">Tram</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">3. Linie & Richtung (optional)</div>
+        <div class="input-row">
+          <input type="text" id="modalLineFilter" placeholder="Linie (z.B. U1)" />
+          <input type="text" id="modalDirFilter" placeholder="Richtung" />
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">4. Gehzeit-Puffer (optional)</div>
+        <div class="input-row">
+          <input type="number" id="modalWalkMinutes" min="0" max="60" placeholder="Gehzeit in Min." />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="modalHideTooTight" />
+          Verbindungen unterhalb meiner Gehzeit komplett ausblenden
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeAddModal()">Abbrechen</button>
+        <button class="primary" onclick="confirmAddStop()">Hinzufügen & Anzeigen</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_STOP_SETTINGS = {
-      products: [], // leer = alle Verkehrsmittel erlaubt
+      products: [],
       lineFilter: "",
       dirFilter: "",
       walkMinutes: 0,
       hideTooTight: false
     };
 
-    // --- Zustand & gespeicherte Einstellungen ---
     let currentStop = JSON.parse(localStorage.getItem("vgn_current_stop")) || {
       id: "2164",
       name: "Fürth Rathaus"
@@ -581,12 +711,12 @@
       { id: "2164", name: "Fürth Rathaus" }
     ];
 
-    // Einstellungen werden jetzt pro Haltestellen-ID gespeichert
     let settingsByStop = JSON.parse(localStorage.getItem("vgn_settings_by_stop")) || {};
 
     let activeAlarm = null;
     let latestDepartures = [];
     let wakeLock = null;
+    let pendingNewStop = null; // Zwischenspeicher für das "+ Neu"-Modal
 
     function getStopSettings(stopId = currentStop.id) {
       return {
@@ -600,7 +730,7 @@
       localStorage.setItem("vgn_settings_by_stop", JSON.stringify(settingsByStop));
     }
 
-    // --- 1. Eigenes App-Icon (H-Symbol im LED-Stil) für iOS generieren ---
+    // --- 1. Eigenes App-Icon (H-Symbol im LED-Stil) ---
     (function generateAppleTouchIcon() {
       try {
         const canvas = document.createElement("canvas");
@@ -627,21 +757,17 @@
       } catch (e) {}
     })();
 
-    // --- UI mit den Einstellungen der aktuellen Haltestelle synchronisieren ---
+    // --- UI synchronisieren ---
     function syncFilterInputs() {
       const s = getStopSettings();
       document.getElementById("lineFilter").value = s.lineFilter;
       document.getElementById("dirFilter").value = s.dirFilter;
-      document.getElementById("walkMinutes").value = s.walkMinutes;
+      document.getElementById("walkMinutes").value = s.walkMinutes || "";
       document.getElementById("hideTooTight").checked = s.hideTooTight;
 
-      document.querySelectorAll("#productChips .prod-chip").forEach(chip => {
+      document.querySelectorAll("#editProductChips .prod-chip").forEach(chip => {
         chip.classList.toggle("active", s.products.includes(chip.dataset.prod));
       });
-    }
-
-    function toggleProductChip(btn) {
-      btn.classList.toggle("active");
     }
 
     function initUI() {
@@ -658,7 +784,7 @@
       btn.classList.toggle("active", d.classList.contains("open"));
     }
 
-    // --- 2. Favoriten ---
+    // --- 2. Favoriten & "+ Neu"-Button ---
     function isFavorite(id) {
       return favorites.some(f => String(f.id) === String(id));
     }
@@ -683,16 +809,14 @@
 
     function renderFavorites() {
       const bar = document.getElementById("favBar");
-      if (favorites.length === 0) {
-        bar.innerHTML = `<span style="font-size:0.75rem;color:#666;">Tippe auf ☆ um Favoriten zu speichern</span>`;
-        return;
-      }
-      bar.innerHTML = favorites.map(f => `
+      const chipsHtml = favorites.map(f => `
         <button class="fav-chip ${String(f.id) === String(currentStop.id) ? "active" : ""}"
                 onclick="selectStop('${f.id}', '${f.name.replace(/'/g, "\\'")}')">
           ${f.name}
         </button>
       `).join("");
+
+      bar.innerHTML = chipsHtml + `<button class="fav-add-btn" onclick="openAddModal()">+ Neu</button>`;
     }
 
     function selectStop(id, name) {
@@ -700,16 +824,38 @@
       localStorage.setItem("vgn_current_stop", JSON.stringify(currentStop));
       document.getElementById("stationName").textContent = name;
       clearAlarm();
-      syncFilterInputs(); // Lädt die individuellen Filter dieser Haltestelle
+      syncFilterInputs();
       renderFavorites();
       updateStarButton();
       fetchDepartures();
     }
 
-    // --- 3. Haltestellen-Suche ---
-    async function searchStations() {
-      const q = document.getElementById("searchInput").value.trim();
-      const resultsEl = document.getElementById("searchResults");
+    // --- 3. "+ Neu"-Modal (komplett frisch) ---
+    function openAddModal() {
+      pendingNewStop = null;
+      document.getElementById("modalSearchInput").value = "";
+      document.getElementById("modalSearchRow").style.display = "flex";
+      document.getElementById("modalSelectedPill").classList.remove("visible");
+      document.getElementById("modalSearchResults").classList.remove("visible");
+      document.getElementById("modalSearchResults").innerHTML = "";
+
+      document.querySelectorAll("#modalProductChips .prod-chip").forEach(c => c.classList.remove("active"));
+      document.getElementById("modalLineFilter").value = "";
+      document.getElementById("modalDirFilter").value = "";
+      document.getElementById("modalWalkMinutes").value = "";
+      document.getElementById("modalHideTooTight").checked = false;
+
+      document.getElementById("addModal").classList.add("open");
+      setTimeout(() => document.getElementById("modalSearchInput").focus(), 100);
+    }
+
+    function closeAddModal() {
+      document.getElementById("addModal").classList.remove("open");
+    }
+
+    async function searchModalStations() {
+      const q = document.getElementById("modalSearchInput").value.trim();
+      const resultsEl = document.getElementById("modalSearchResults");
       if (!q) return;
 
       resultsEl.innerHTML = `<li>Suche läuft...</li>`;
@@ -726,7 +872,7 @@
         }
 
         resultsEl.innerHTML = stops.map(s => `
-          <li onclick="pickSearchResult('${s.VGNKennung}', '${s.Haltestellenname.replace(/'/g, "\\'")}')">
+          <li onclick="pickModalStation('${s.VGNKennung}', '${s.Haltestellenname.replace(/'/g, "\\'")}')">
             <span>${s.Haltestellenname}</span>
             <span class="id-tag">#${s.VGNKennung}</span>
           </li>
@@ -736,33 +882,75 @@
       }
     }
 
-    function pickSearchResult(id, name) {
-      document.getElementById("searchResults").classList.remove("visible");
-      document.getElementById("searchInput").value = "";
-      selectStop(id, name);
-      toggleDrawer();
+    function pickModalStation(id, name) {
+      pendingNewStop = { id: String(id), name };
+      document.getElementById("modalSearchResults").classList.remove("visible");
+      document.getElementById("modalSearchRow").style.display = "none";
+      document.getElementById("modalSelectedName").textContent = name;
+      document.getElementById("modalSelectedPill").classList.add("visible");
     }
 
-    // --- 4. Filter & Gehzeit für die aktuelle Haltestelle speichern ---
-    function applyFilters() {
-      const selectedProducts = Array.from(document.querySelectorAll("#productChips .prod-chip.active"))
+    function clearModalSelection() {
+      pendingNewStop = null;
+      document.getElementById("modalSelectedPill").classList.remove("visible");
+      document.getElementById("modalSearchRow").style.display = "flex";
+      document.getElementById("modalSearchInput").focus();
+    }
+
+    function confirmAddStop() {
+      if (!pendingNewStop) {
+        alert("Bitte suche zuerst eine Haltestelle aus und tippe sie in der Liste an.");
+        return;
+      }
+
+      const selectedProducts = Array.from(document.querySelectorAll("#modalProductChips .prod-chip.active"))
         .map(chip => chip.dataset.prod);
 
       const newSettings = {
+        products: selectedProducts,
+        lineFilter: document.getElementById("modalLineFilter").value.trim().toUpperCase(),
+        dirFilter: document.getElementById("modalDirFilter").value.trim().toLowerCase(),
+        walkMinutes: Math.max(0, parseInt(document.getElementById("modalWalkMinutes").value, 10) || 0),
+        hideTooTight: document.getElementById("modalHideTooTight").checked
+      };
+
+      saveStopSettings(newSettings, pendingNewStop.id);
+
+      if (!isFavorite(pendingNewStop.id)) {
+        favorites.push({ id: pendingNewStop.id, name: pendingNewStop.name });
+        localStorage.setItem("vgn_favorites", JSON.stringify(favorites));
+      }
+
+      closeAddModal();
+      selectStop(pendingNewStop.id, pendingNewStop.name);
+    }
+
+    // --- 4. Filter für aktuelle Haltestelle bearbeiten ---
+    function applyFilters() {
+      const selectedProducts = Array.from(document.querySelectorAll("#editProductChips .prod-chip.active"))
+        .map(chip => chip.dataset.prod);
+
+      saveStopSettings({
         products: selectedProducts,
         lineFilter: document.getElementById("lineFilter").value.trim().toUpperCase(),
         dirFilter: document.getElementById("dirFilter").value.trim().toLowerCase(),
         walkMinutes: Math.max(0, parseInt(document.getElementById("walkMinutes").value, 10) || 0),
         hideTooTight: document.getElementById("hideTooTight").checked
-      };
+      });
 
-      saveStopSettings(newSettings);
       toggleDrawer();
       renderDepartures();
       updateAlarmBanner();
     }
 
-    // --- 5. Wachhalte-Modus (Screen Wake Lock) ---
+    function resetCurrentFilters() {
+      saveStopSettings({ ...DEFAULT_STOP_SETTINGS });
+      syncFilterInputs();
+      renderDepartures();
+      updateAlarmBanner();
+    }
+
+    // --- 5. Wachhalte-Modus ---
     async function toggleWakeLock() {
       const btn = document.getElementById("wakeBtn");
       if (wakeLock) {
@@ -787,7 +975,7 @@
       }
     }
 
-    // --- 6. Abfahrts-Wecker (Countdown-Ping) ---
+    // --- 6. Abfahrts-Wecker ---
     function playBeep() {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -956,6 +1144,8 @@
           statusParts.push(`<span class="cancel-tag">Ausfall</span>`);
         } else if (delayMin > 0) {
           statusParts.push(`<span class="delay-tag">+${delayMin} Min.</span>`);
+        } else if (delayMin < 0) {
+          statusParts.push(`<span class="tight-tag">${delayMin} Min. (früher)</span>`);
         } else {
           statusParts.push(`pünktlich`);
         }
@@ -985,7 +1175,6 @@
       }).join("");
     }
 
-    // --- Uhr, Intervalle & Direkt-Update bei App-Rückkehr ---
     function tick() {
       const now = new Date();
       document.getElementById("clock").textContent = now.toLocaleTimeString("de-DE", {

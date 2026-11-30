@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Abfahrtstafel</title>
+
+  <!-- iOS Web-App Einstellungen -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Abfahrten" />
+  <meta name="theme-color" content="#0a0a0c" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --panel: #141418;
+      --panel-light: #1c1c22;
+      --border: #26262e;
+      --amber: #ffb000;
+      --amber-soft: rgba(255, 176, 0, 0.14);
+      --text: #f4f4f6;
+      --text-muted: #8e8e98;
+      --green: #32d74b;
+      --red: #ff453a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--amber);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding: env(safe-area-inset-top, 14px) 14px env(safe-area-inset-bottom, 20px) 14px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .board {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+      margin-top: 6px;
+    }
+
+    /* Kopfzeile */
+    .header {
+      background: var(--panel-light);
+      padding: 15px 16px 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .station-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .station-title-row h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px;
+      line-height: 1;
+    }
+
+    .star-btn.active {
+      color: var(--amber);
+    }
+
+    .station-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .clock {
+      font-family: "SF Mono", "JetBrains Mono", "Consolas", monospace;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #24242c;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Favoriten-Leiste */
+    .fav-bar {
+      display: flex;
+      gap: 6px;
+      padding: 10px 16px;
+      background: #121216;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .fav-bar::-webkit-scrollbar { display: none; }
+
+    .fav-chip {
+      background: #1d1d24;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .fav-chip.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #000;
+      font-weight: 700;
+    }
+
+    /* Alarm-Banner */
+    .alarm-banner {
+      display: none;
+      padding: 10px 16px;
+      background: rgba(255, 176, 0, 0.12);
+      border-bottom: 1px solid var(--amber);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    .alarm-banner.visible {
+      display: flex;
+    }
+
+    .alarm-banner.ringing {
+      background: rgba(50, 215, 75, 0.22);
+      border-bottom-color: var(--green);
+      animation: alarmFlash 0.8s infinite;
+    }
+
+    @keyframes alarmFlash {
+      0%, 100% { background: rgba(50, 215, 75, 0.28); }
+      50% { background: rgba(255, 176, 0, 0.28); }
+    }
+
+    .alarm-cancel {
+      background: #26262e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Einstellungen & Suche (ausklappbar) */
+    .drawer {
+      display: none;
+      padding: 14px 16px;
+      background: #0f0f13;
+      border-bottom: 1px solid var(--border);
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .drawer.open {
+      display: flex;
+    }
+
+    .drawer-section-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .drawer input[type="text"],
+    .drawer input[type="number"] {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 11px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      flex: 1;
+      min-width: 110px;
+    }
+
+    .drawer button.primary {
+      background: var(--amber);
+      color: #000;
+      border: none;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .search-results {
+      list-style: none;
+      max-height: 170px;
+      overflow-y: auto;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      display: none;
+    }
+
+    .search-results.visible {
+      display: block;
+    }
+
+    .search-results li {
+      padding: 9px 12px;
+      border-bottom: 1px solid #1f1f26;
+      font-size: 0.85rem;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-results li:last-child { border-bottom: none; }
+    .search-results li:hover { background: #23232c; }
+    .search-results li span.id-tag {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Tabellen-Header */
+    .table-head {
+      display: grid;
+      grid-template-columns: 62px 1fr 76px;
+      padding: 9px 16px;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-head span:last-child { text-align: right; }
+
+    /* Abfahrtsliste */
+    .departures {
+      list-style: none;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 62px 1fr 76px;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #1d1d24;
+      gap: 10px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .row:last-child { border-bottom: none; }
+    .row:active { background: #1f1f27; }
+
+    .row.too-tight {
+      opacity: 0.42;
+    }
+
+    .row.cancelled {
+      opacity: 0.7;
+    }
+
+    .row.cancelled .direction,
+    .row.cancelled .time-col {
+      text-decoration: line-through;
+      color: var(--red);
+    }
+
+    .row.alarm-active {
+      background: rgba(255, 176, 0, 0.09);
+      border-left: 3px solid var(--amber);
+      padding-left: 13px;
+    }
+
+    /* Linien-Badges */
+    .line-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      min-width: 50px;
+      text-align: center;
+      color: #fff;
+      background: #3a3a44;
+    }
+
+    .line-u1 { background: #005ca9; }
+    .line-u2 { background: #e30613; }
+    .line-u3 { background: #009682; }
+    .line-sbahn { background: #008d36; border-radius: 999px; }
+    .line-tram { background: #d92b2b; }
+    .line-bus { background: #8e24aa; }
+    .line-night { background: #1e293b; border: 1px solid #64748b; color: #facc15; }
+
+    .direction {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--amber);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: "SF Mono", "Consolas", monospace;
+    }
+
+    .sub-detail {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .delay-tag { color: var(--red); font-weight: 600; }
+    .tight-tag { color: #ff9f0a; font-weight: 600; }
+    .cancel-tag { color: var(--red); font-weight: 700; text-transform: uppercase; }
+    .alarm-tag { color: var(--amber); font-weight: 600; }
+
+    .time-col {
+      text-align: right;
+      font-family: "SF Mono", "Consolas", monospace;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--amber);
+    }
+
+    .time-now {
+      color: var(--green);
+      animation: pulse 1.2s infinite;
+    }
+
+    .status-msg {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .hint-footer {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      color: #5a5a66;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="board">
+    <!-- Kopfzeile -->
+    <div class="header">
+      <div>
+        <div class="station-title-row">
+          <h1 id="stationName">Fürth Rathaus</h1>
+          <button class="star-btn" id="starBtn" onclick="toggleFavorite()" title="Als Favorit speichern">☆</button>
+        </div>
+        <div class="station-sub">
+          <span class="live-dot"></span>
+          <span id="lastUpdate">Lade Live-Daten...</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="clock" id="clock">--:--</div>
+        <div class="icon-actions">
+          <button class="icon-btn" id="wakeBtn" onclick="toggleWakeLock()" title="Display wach halten">☀ Wach</button>
+          <button class="icon-btn" id="drawerBtn" onclick="toggleDrawer()">⚙ Suche & Filter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Favoriten-Schnellwahl -->
+    <div class="fav-bar" id="favBar"></div>
+
+    <!-- Aktiver Wecker-Banner -->
+    <div class="alarm-banner" id="alarmBanner">
+      <div id="alarmText">Wecker aktiv</div>
+      <button class="alarm-cancel" onclick="clearAlarm()">Aus</button>
+    </div>
+
+    <!-- Ausklappbares Menü: Suche, Filter & Gehzeit -->
+    <div class="drawer" id="drawer">
+      <div>
+        <div class="drawer-section-title">Haltestelle suchen (VGN)</div>
+        <div class="input-row">
+          <input type="text" id="searchInput" placeholder="z.B. Fürth Hauptbahnhof..." onkeydown="if(event.key==='Enter') searchStations()" />
+          <button class="primary" onclick="searchStations()">Suchen</button>
+        </div>
+        <ul class="search-results" id="searchResults"></ul>
+      </div>
+
+      <div>
+        <div class="drawer-section-title">Filter (Linie & Richtung)</div>
+        <div class="input-row">
+          <input type="text" id="lineFilter" placeholder="Linie (z.B. U1)" />
+          <input type="text" id="dirFilter" placeholder="Richtung (z.B. Langwasser)" />
+        </div>
+      </div>
+
+      <div>
+        <div class="drawer-section-title">Gehzeit-Puffer („Schaff ich noch?“)</div>
+        <div class="input-row">
+          <input type="number" id="walkMinutes" min="0" max="60" placeholder="Gehzeit in Min." />
+          <button class="primary" onclick="applyFilters()">Übernehmen</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="hideTooTight" />
+          Verbindungen unterhalb meiner Gehzeit komplett ausblenden
+        </label>
+      </div>
+    </div>
+
+    <!-- Tabellenkopf -->
+    <div class="table-head">
+      <span>Linie</span>
+      <span>Richtung</span>
+      <span>Abfahrt</span>
+    </div>
+
+    <!-- Abfahrtsliste -->
+    <ul class="departures" id="departureList">
+      <li class="status-msg">Verbinde mit VGN-Server...</li>
+    </ul>
+  </div>
+
+  <div class="hint-footer">Tipp: Auf eine Abfahrt tippen, um einen Losgeh-Wecker zu stellen.</div>
+
+  <script>
+    // --- Zustand & gespeicherte Einstellungen ---
+    let currentStop = JSON.parse(localStorage.getItem("vgn_current_stop")) || {
+      id: "2164",
+      name: "Fürth Rathaus"
+    };
+
+    let favorites = JSON.parse(localStorage.getItem("vgn_favorites")) || [
+      { id: "2164", name: "Fürth Rathaus" }
+    ];
+
+    let settings = JSON.parse(localStorage.getItem("vgn_settings")) || {
+      lineFilter: "",
+      dirFilter: "",
+      walkMinutes: 0,
+      hideTooTight: false
+    };
+
+    let activeAlarm = null; // { key, line, direction, departureTimeMs, alarmNotified }
+    let latestDepartures = [];
+    let wakeLock = null;
+
+    // --- 1. Eigenes App-Icon (H-Symbol im LED-Stil) für iOS generieren ---
+    (function generateAppleTouchIcon() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 180;
+        canvas.height = 180;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#101014";
+        ctx.fillRect(0, 0, 180, 180);
+
+        // Gelber Kreis-Rahmen (klassische Haltestelle in Dark-Mode)
+        ctx.strokeStyle = "#ffb000";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(90, 90, 64, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Großes "H"
+        ctx.fillStyle = "#ffb000";
+        ctx.font = "bold 88px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("H", 90, 95);
+
+        document.getElementById("appleTouchIcon").href = canvas.toDataURL("image/png");
+      } catch (e) {}
+    })();
+
+    // --- Initialisierung UI ---
+    function initUI() {
+      document.getElementById("lineFilter").value = settings.lineFilter;
+      document.getElementById("dirFilter").value = settings.dirFilter;
+      document.getElementById("walkMinutes").value = settings.walkMinutes;
+      document.getElementById("hideTooTight").checked = settings.hideTooTight;
+      renderFavorites();
+      updateStarButton();
+    }
+
+    function toggleDrawer() {
+      const d = document.getElementById("drawer");
+      const btn = document.getElementById("drawerBtn");
+      d.classList.toggle("open");
+      btn.classList.toggle("active", d.classList.contains("open"));
+    }
+
+    // --- 2. Favoriten ---
+    function isFavorite(id) {
+      return favorites.some(f => String(f.id) === String(id));
+    }
+
+    function updateStarButton() {
+      const btn = document.getElementById("starBtn");
+      const fav = isFavorite(currentStop.id);
+      btn.textContent = fav ? "★" : "☆";
+      btn.classList.toggle("active", fav);
+    }
+
+    function toggleFavorite() {
+      if (isFavorite(currentStop.id)) {
+        favorites = favorites.filter(f => String(f.id) !== String(currentStop.id));
+      } else {
+        favorites.push({ id: currentStop.id, name: currentStop.name });
+      }
+      localStorage.setItem("vgn_favorites", JSON.stringify(favorites));
+      renderFavorites();
+      updateStarButton();
+    }
+
+    function renderFavorites() {
+      const bar = document.getElementById("favBar");
+      if (favorites.length === 0) {
+        bar.innerHTML = `<span style="font-size:0.75rem;color:#666;">Tippe auf ☆ um Favoriten zu speichern</span>`;
+        return;
+      }
+      bar.innerHTML = favorites.map(f => `
+        <button class="fav-chip ${String(f.id) === String(currentStop.id) ? "active" : ""}"
+                onclick="selectStop('${f.id}', '${f.name.replace(/'/g, "\\'")}')">
+          ${f.name}
+        </button>
+      `).join("");
+    }
+
+    function selectStop(id, name) {
+      currentStop = { id: String(id), name };
+      localStorage.setItem("vgn_current_stop", JSON.stringify(currentStop));
+      document.getElementById("stationName").textContent = name;
+      clearAlarm();
+      renderFavorites();
+      updateStarButton();
+      fetchDepartures();
+    }
+
+    // --- 3. Haltestellen-Suche ---
+    async function searchStations() {
+      const q = document.getElementById("searchInput").value.trim();
+      const resultsEl = document.getElementById("searchResults");
+      if (!q) return;
+
+      resultsEl.innerHTML = `<li>Suche läuft...</li>`;
+      resultsEl.classList.add("visible");
+
+      try {
+        const res = await fetch(`https://start.vag.de/dm/api/v1/haltestellen/VGN?name=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const stops = (data.Haltestellen || []).slice(0, 12);
+
+        if (stops.length === 0) {
+          resultsEl.innerHTML = `<li>Keine Haltestelle gefunden (Umlaute wie ü/ä/ö beachten).</li>`;
+          return;
+        }
+
+        resultsEl.innerHTML = stops.map(s => `
+          <li onclick="pickSearchResult('${s.VGNKennung}', '${s.Haltestellenname.replace(/'/g, "\\'")}')">
+            <span>${s.Haltestellenname}</span>
+            <span class="id-tag">#${s.VGNKennung}</span>
+          </li>
+        `).join("");
+      } catch (e) {
+        resultsEl.innerHTML = `<li>Fehler bei der Suche.</li>`;
+      }
+    }
+
+    function pickSearchResult(id, name) {
+      document.getElementById("searchResults").classList.remove("visible");
+      document.getElementById("searchInput").value = "";
+      selectStop(id, name);
+      toggleDrawer();
+    }
+
+    // --- 4. Filter & Gehzeit anwenden ---
+    function applyFilters() {
+      settings.lineFilter = document.getElementById("lineFilter").value.trim().toUpperCase();
+      settings.dirFilter = document.getElementById("dirFilter").value.trim().toLowerCase();
+      settings.walkMinutes = Math.max(0, parseInt(document.getElementById("walkMinutes").value, 10) || 0);
+      settings.hideTooTight = document.getElementById("hideTooTight").checked;
+
+      localStorage.setItem("vgn_settings", JSON.stringify(settings));
+      toggleDrawer();
+      renderDepartures();
+      updateAlarmBanner();
+    }
+
+    // --- 5. Wachhalte-Modus (Screen Wake Lock) ---
+    async function toggleWakeLock() {
+      const btn = document.getElementById("wakeBtn");
+      if (wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+        btn.classList.remove("active");
+        return;
+      }
+      if ("wakeLock" in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request("screen");
+          btn.classList.add("active");
+          wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            btn.classList.remove("active");
+          });
+        } catch (err) {
+          alert("Wachhalte-Modus konnte nicht aktiviert werden.");
+        }
+      } else {
+        alert("Dein Browser unterstützt den Wachhalte-Modus leider nicht.");
+      }
+    }
+
+    // --- 6. Abfahrts-Wecker (Countdown-Ping) ---
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        [0, 0.22].forEach((delay, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = idx === 0 ? 880 : 1175;
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.2);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.22);
+        });
+      } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+
+    function toggleAlarm(key, line, direction, departureTimeMs) {
+      if (activeAlarm && activeAlarm.key === key) {
+        clearAlarm();
+      } else {
+        activeAlarm = { key, line, direction, departureTimeMs, alarmNotified: false };
+        updateAlarmBanner();
+        renderDepartures();
+      }
+    }
+
+    function clearAlarm() {
+      activeAlarm = null;
+      const banner = document.getElementById("alarmBanner");
+      banner.classList.remove("visible", "ringing");
+      renderDepartures();
+    }
+
+    function updateAlarmBanner() {
+      const banner = document.getElementById("alarmBanner");
+      const textEl = document.getElementById("alarmText");
+      if (!activeAlarm) return;
+
+      const nowMs = Date.now();
+      const leaveAtMs = activeAlarm.departureTimeMs - (settings.walkMinutes * 60000);
+      const secUntilLeave = Math.round((leaveAtMs - nowMs) / 1000);
+
+      banner.classList.add("visible");
+
+      if (secUntilLeave <= 0) {
+        banner.classList.add("ringing");
+        textEl.innerHTML = `<strong>JETZT LOSGEHEN!</strong> ${activeAlarm.line} → ${activeAlarm.direction}`;
+        if (!activeAlarm.alarmNotified) {
+          activeAlarm.alarmNotified = true;
+          playBeep();
+        }
+      } else {
+        banner.classList.remove("ringing");
+        const mins = Math.floor(secUntilLeave / 60);
+        const secs = secUntilLeave % 60;
+        const walkHint = settings.walkMinutes > 0 ? ` (inkl. ${settings.walkMinutes}m Gehzeit)` : "";
+        textEl.innerHTML = `🔔 <strong>${activeAlarm.line}</strong>: Losgehen in <strong>${mins}:${String(secs).padStart(2, "0")}</strong>${walkHint}`;
+      }
+    }
+
+    // --- 7. Live-Daten abrufen & darstellen ---
+    function getBadgeClass(line, product) {
+      const l = (line || "").toUpperCase();
+      if (l === "U1") return "line-u1";
+      if (l === "U2") return "line-u2";
+      if (l === "U3") return "line-u3";
+      if (l.startsWith("S")) return "line-sbahn";
+      if (l.startsWith("N")) return "line-night";
+      if (product === "Tram") return "line-tram";
+      if (product === "Bus") return "line-bus";
+      return "";
+    }
+
+    async function fetchDepartures() {
+      try {
+        const res = await fetch(`https://start.vag.de/dm/api/v1/abfahrten/VGN/${encodeURIComponent(currentStop.id)}?timespan=90&limitcount=60`);
+        if (!res.ok) throw new Error("API Fehler");
+        const data = await res.json();
+
+        if (data.Haltestellenname) {
+          currentStop.name = data.Haltestellenname;
+          document.getElementById("stationName").textContent = data.Haltestellenname;
+        }
+
+        latestDepartures = data.Abfahrten || [];
+        renderDepartures();
+
+        const nowStr = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        document.getElementById("lastUpdate").textContent = `Live · ${nowStr}`;
+      } catch (err) {
+        document.getElementById("departureList").innerHTML =
+          `<li class="status-msg">Fehler beim Laden. Prüfe Internetverbindung oder Haltestelle.</li>`;
+      }
+    }
+
+    function renderDepartures() {
+      const listEl = document.getElementById("departureList");
+      const now = Date.now();
+
+      let list = latestDepartures.filter(dep => {
+        if (settings.lineFilter && !dep.Linienname.toUpperCase().includes(settings.lineFilter)) return false;
+        if (settings.dirFilter && !(dep.Richtungstext || "").toLowerCase().includes(settings.dirFilter)) return false;
+
+        const actualMs = new Date(dep.AbfahrtszeitIst || dep.AbfahrtszeitSoll).getTime();
+        const diffMin = Math.round((actualMs - now) / 60000);
+        if (settings.hideTooTight && settings.walkMinutes > 0 && diffMin < settings.walkMinutes) {
+          return false;
+        }
+        return true;
+      }).slice(0, 12);
+
+      if (list.length === 0) {
+        listEl.innerHTML = `<li class="status-msg">Keine passenden Abfahrten gefunden.</li>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(dep => {
+        const planned = new Date(dep.AbfahrtszeitSoll);
+        const actual = new Date(dep.AbfahrtszeitIst || dep.AbfahrtszeitSoll);
+        const diffMin = Math.round((actual.getTime() - now) / 60000);
+        const delayMin = Math.round((actual.getTime() - planned.getTime()) / 60000);
+        const isCancelled = dep.Ausfall === true || dep.IstAusfall === true;
+        const isTooTight = !isCancelled && settings.walkMinutes > 0 && diffMin < settings.walkMinutes;
+
+        const tripKey = `${dep.Fahrtnummer || dep.Linienname}_${dep.AbfahrtszeitSoll}`;
+        const isArmed = activeAlarm && activeAlarm.key === tripKey;
+
+        // Falls der Wecker auf diese Fahrt läuft, aktualisiere Live-Verspätung
+        if (isArmed) {
+          activeAlarm.departureTimeMs = actual.getTime();
+        }
+
+        let timeDisplay = "";
+        let timeClass = "time-col";
+        if (isCancelled) {
+          timeDisplay = "Fällt aus";
+        } else if (diffMin <= 0) {
+          timeDisplay = "sofort";
+          timeClass += " time-now";
+        } else if (diffMin < 60) {
+          timeDisplay = `${diffMin} min`;
+        } else {
+          timeDisplay = actual.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+        }
+
+        const plannedStr = planned.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+        let statusParts = [`Plan ${plannedStr}`];
+
+        if (isCancelled) {
+          statusParts.push(`<span class="cancel-tag">Ausfall</span>`);
+        } else if (delayMin > 0) {
+          statusParts.push(`<span class="delay-tag">+${delayMin} Min.</span>`);
+        } else {
+          statusParts.push(`pünktlich`);
+        }
+
+        if (isTooTight) statusParts.push(`<span class="tight-tag">· zu knapp</span>`);
+        if (isArmed) statusParts.push(`<span class="alarm-tag">· 🔔 Wecker</span>`);
+
+        const rowClasses = [
+          "row",
+          isTooTight ? "too-tight" : "",
+          isCancelled ? "cancelled" : "",
+          isArmed ? "alarm-active" : ""
+        ].join(" ");
+
+        const safeDir = (dep.Richtungstext || "").replace(/'/g, "\\'");
+
+        return `
+          <li class="${rowClasses}" onclick="toggleAlarm('${tripKey}', '${dep.Linienname}', '${safeDir}', ${actual.getTime()})">
+            <span class="line-badge ${getBadgeClass(dep.Linienname, dep.Produkt)}">${dep.Linienname}</span>
+            <div>
+              <div class="direction">${dep.Richtungstext}</div>
+              <div class="sub-detail">${statusParts.join(" ")}</div>
+            </div>
+            <div class="${timeClass}">${timeDisplay}</div>
+          </li>
+        `;
+      }).join("");
+    }
+
+    // --- Uhr & Intervalle ---
+    function tick() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString("de-DE", {
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      if (activeAlarm) updateAlarmBanner();
+    }
+
+    initUI();
+    tick();
+    fetchDepartures();
+    setInterval(tick, 1000);
+    setInterval(fetchDepartures, 20000);
+  </script>
+</body>
+</html>

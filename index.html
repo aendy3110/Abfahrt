@@ -275,6 +275,30 @@
       cursor: pointer;
     }
 
+    /* Verkehrsmittel-Chips */
+    .product-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .prod-chip {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .prod-chip.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
     .search-results {
       list-style: none;
       max-height: 170px;
@@ -283,6 +307,7 @@
       border: 1px solid var(--border);
       background: var(--panel);
       display: none;
+      margin-top: 6px;
     }
 
     .search-results.visible {
@@ -480,7 +505,7 @@
       <button class="alarm-cancel" onclick="clearAlarm()">Aus</button>
     </div>
 
-    <!-- Ausklappbares Menü: Suche, Filter & Gehzeit -->
+    <!-- Ausklappbares Menü: Suche, Filter & Gehzeit (pro Haltestelle) -->
     <div class="drawer" id="drawer">
       <div>
         <div class="drawer-section-title">Haltestelle suchen (VGN)</div>
@@ -492,7 +517,17 @@
       </div>
 
       <div>
-        <div class="drawer-section-title">Filter (Linie & Richtung)</div>
+        <div class="drawer-section-title">Verkehrsmittel für diese Haltestelle</div>
+        <div class="product-chips" id="productChips">
+          <button type="button" class="prod-chip" data-prod="UBahn" onclick="toggleProductChip(this)">U-Bahn</button>
+          <button type="button" class="prod-chip" data-prod="Bus" onclick="toggleProductChip(this)">Bus</button>
+          <button type="button" class="prod-chip" data-prod="SBahn" onclick="toggleProductChip(this)">S-Bahn</button>
+          <button type="button" class="prod-chip" data-prod="Tram" onclick="toggleProductChip(this)">Tram</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="drawer-section-title">Filter für diese Haltestelle (Linie & Richtung)</div>
         <div class="input-row">
           <input type="text" id="lineFilter" placeholder="Linie (z.B. U1)" />
           <input type="text" id="dirFilter" placeholder="Richtung (z.B. Langwasser)" />
@@ -500,7 +535,7 @@
       </div>
 
       <div>
-        <div class="drawer-section-title">Gehzeit-Puffer („Schaff ich noch?“)</div>
+        <div class="drawer-section-title">Gehzeit-Puffer für diese Haltestelle</div>
         <div class="input-row">
           <input type="number" id="walkMinutes" min="0" max="60" placeholder="Gehzeit in Min." />
           <button class="primary" onclick="applyFilters()">Übernehmen</button>
@@ -528,6 +563,14 @@
   <div class="hint-footer">Tipp: Auf eine Abfahrt tippen, um einen Losgeh-Wecker zu stellen.</div>
 
   <script>
+    const DEFAULT_STOP_SETTINGS = {
+      products: [], // leer = alle Verkehrsmittel erlaubt
+      lineFilter: "",
+      dirFilter: "",
+      walkMinutes: 0,
+      hideTooTight: false
+    };
+
     // --- Zustand & gespeicherte Einstellungen ---
     let currentStop = JSON.parse(localStorage.getItem("vgn_current_stop")) || {
       id: "2164",
@@ -538,16 +581,24 @@
       { id: "2164", name: "Fürth Rathaus" }
     ];
 
-    let settings = JSON.parse(localStorage.getItem("vgn_settings")) || {
-      lineFilter: "",
-      dirFilter: "",
-      walkMinutes: 0,
-      hideTooTight: false
-    };
+    // Einstellungen werden jetzt pro Haltestellen-ID gespeichert
+    let settingsByStop = JSON.parse(localStorage.getItem("vgn_settings_by_stop")) || {};
 
-    let activeAlarm = null; // { key, line, direction, departureTimeMs, alarmNotified }
+    let activeAlarm = null;
     let latestDepartures = [];
     let wakeLock = null;
+
+    function getStopSettings(stopId = currentStop.id) {
+      return {
+        ...DEFAULT_STOP_SETTINGS,
+        ...(settingsByStop[String(stopId)] || {})
+      };
+    }
+
+    function saveStopSettings(newSettings, stopId = currentStop.id) {
+      settingsByStop[String(stopId)] = newSettings;
+      localStorage.setItem("vgn_settings_by_stop", JSON.stringify(settingsByStop));
+    }
 
     // --- 1. Eigenes App-Icon (H-Symbol im LED-Stil) für iOS generieren ---
     (function generateAppleTouchIcon() {
@@ -560,14 +611,12 @@
         ctx.fillStyle = "#101014";
         ctx.fillRect(0, 0, 180, 180);
 
-        // Gelber Kreis-Rahmen (klassische Haltestelle in Dark-Mode)
         ctx.strokeStyle = "#ffb000";
         ctx.lineWidth = 14;
         ctx.beginPath();
         ctx.arc(90, 90, 64, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Großes "H"
         ctx.fillStyle = "#ffb000";
         ctx.font = "bold 88px -apple-system, BlinkMacSystemFont, sans-serif";
         ctx.textAlign = "center";
@@ -578,12 +627,26 @@
       } catch (e) {}
     })();
 
-    // --- Initialisierung UI ---
+    // --- UI mit den Einstellungen der aktuellen Haltestelle synchronisieren ---
+    function syncFilterInputs() {
+      const s = getStopSettings();
+      document.getElementById("lineFilter").value = s.lineFilter;
+      document.getElementById("dirFilter").value = s.dirFilter;
+      document.getElementById("walkMinutes").value = s.walkMinutes;
+      document.getElementById("hideTooTight").checked = s.hideTooTight;
+
+      document.querySelectorAll("#productChips .prod-chip").forEach(chip => {
+        chip.classList.toggle("active", s.products.includes(chip.dataset.prod));
+      });
+    }
+
+    function toggleProductChip(btn) {
+      btn.classList.toggle("active");
+    }
+
     function initUI() {
-      document.getElementById("lineFilter").value = settings.lineFilter;
-      document.getElementById("dirFilter").value = settings.dirFilter;
-      document.getElementById("walkMinutes").value = settings.walkMinutes;
-      document.getElementById("hideTooTight").checked = settings.hideTooTight;
+      document.getElementById("stationName").textContent = currentStop.name;
+      syncFilterInputs();
       renderFavorites();
       updateStarButton();
     }
@@ -637,6 +700,7 @@
       localStorage.setItem("vgn_current_stop", JSON.stringify(currentStop));
       document.getElementById("stationName").textContent = name;
       clearAlarm();
+      syncFilterInputs(); // Lädt die individuellen Filter dieser Haltestelle
       renderFavorites();
       updateStarButton();
       fetchDepartures();
@@ -679,14 +743,20 @@
       toggleDrawer();
     }
 
-    // --- 4. Filter & Gehzeit anwenden ---
+    // --- 4. Filter & Gehzeit für die aktuelle Haltestelle speichern ---
     function applyFilters() {
-      settings.lineFilter = document.getElementById("lineFilter").value.trim().toUpperCase();
-      settings.dirFilter = document.getElementById("dirFilter").value.trim().toLowerCase();
-      settings.walkMinutes = Math.max(0, parseInt(document.getElementById("walkMinutes").value, 10) || 0);
-      settings.hideTooTight = document.getElementById("hideTooTight").checked;
+      const selectedProducts = Array.from(document.querySelectorAll("#productChips .prod-chip.active"))
+        .map(chip => chip.dataset.prod);
 
-      localStorage.setItem("vgn_settings", JSON.stringify(settings));
+      const newSettings = {
+        products: selectedProducts,
+        lineFilter: document.getElementById("lineFilter").value.trim().toUpperCase(),
+        dirFilter: document.getElementById("dirFilter").value.trim().toLowerCase(),
+        walkMinutes: Math.max(0, parseInt(document.getElementById("walkMinutes").value, 10) || 0),
+        hideTooTight: document.getElementById("hideTooTight").checked
+      };
+
+      saveStopSettings(newSettings);
       toggleDrawer();
       renderDepartures();
       updateAlarmBanner();
@@ -760,8 +830,9 @@
       const textEl = document.getElementById("alarmText");
       if (!activeAlarm) return;
 
+      const s = getStopSettings();
       const nowMs = Date.now();
-      const leaveAtMs = activeAlarm.departureTimeMs - (settings.walkMinutes * 60000);
+      const leaveAtMs = activeAlarm.departureTimeMs - (s.walkMinutes * 60000);
       const secUntilLeave = Math.round((leaveAtMs - nowMs) / 1000);
 
       banner.classList.add("visible");
@@ -777,12 +848,22 @@
         banner.classList.remove("ringing");
         const mins = Math.floor(secUntilLeave / 60);
         const secs = secUntilLeave % 60;
-        const walkHint = settings.walkMinutes > 0 ? ` (inkl. ${settings.walkMinutes}m Gehzeit)` : "";
+        const walkHint = s.walkMinutes > 0 ? ` (inkl. ${s.walkMinutes}m Gehzeit)` : "";
         textEl.innerHTML = `🔔 <strong>${activeAlarm.line}</strong>: Losgehen in <strong>${mins}:${String(secs).padStart(2, "0")}</strong>${walkHint}`;
       }
     }
 
     // --- 7. Live-Daten abrufen & darstellen ---
+    function getNormalizedProduct(dep) {
+      const p = (dep.Produkt || "").toLowerCase();
+      const l = (dep.Linienname || "").toUpperCase();
+      if (p.includes("ubahn") || p.includes("u-bahn") || l.startsWith("U")) return "UBahn";
+      if (p.includes("sbahn") || p.includes("s-bahn") || l.startsWith("S")) return "SBahn";
+      if (p.includes("tram") || p.includes("strassenbahn")) return "Tram";
+      if (p.includes("bus")) return "Bus";
+      return "Other";
+    }
+
     function getBadgeClass(line, product) {
       const l = (line || "").toUpperCase();
       if (l === "U1") return "line-u1";
@@ -820,14 +901,16 @@
     function renderDepartures() {
       const listEl = document.getElementById("departureList");
       const now = Date.now();
+      const s = getStopSettings();
 
       let list = latestDepartures.filter(dep => {
-        if (settings.lineFilter && !dep.Linienname.toUpperCase().includes(settings.lineFilter)) return false;
-        if (settings.dirFilter && !(dep.Richtungstext || "").toLowerCase().includes(settings.dirFilter)) return false;
+        if (s.products.length > 0 && !s.products.includes(getNormalizedProduct(dep))) return false;
+        if (s.lineFilter && !dep.Linienname.toUpperCase().includes(s.lineFilter)) return false;
+        if (s.dirFilter && !(dep.Richtungstext || "").toLowerCase().includes(s.dirFilter)) return false;
 
         const actualMs = new Date(dep.AbfahrtszeitIst || dep.AbfahrtszeitSoll).getTime();
         const diffMin = Math.round((actualMs - now) / 60000);
-        if (settings.hideTooTight && settings.walkMinutes > 0 && diffMin < settings.walkMinutes) {
+        if (s.hideTooTight && s.walkMinutes > 0 && diffMin < s.walkMinutes) {
           return false;
         }
         return true;
@@ -844,12 +927,11 @@
         const diffMin = Math.round((actual.getTime() - now) / 60000);
         const delayMin = Math.round((actual.getTime() - planned.getTime()) / 60000);
         const isCancelled = dep.Ausfall === true || dep.IstAusfall === true;
-        const isTooTight = !isCancelled && settings.walkMinutes > 0 && diffMin < settings.walkMinutes;
+        const isTooTight = !isCancelled && s.walkMinutes > 0 && diffMin < s.walkMinutes;
 
         const tripKey = `${dep.Fahrtnummer || dep.Linienname}_${dep.AbfahrtszeitSoll}`;
         const isArmed = activeAlarm && activeAlarm.key === tripKey;
 
-        // Falls der Wecker auf diese Fahrt läuft, aktualisiere Live-Verspätung
         if (isArmed) {
           activeAlarm.departureTimeMs = actual.getTime();
         }
@@ -903,7 +985,7 @@
       }).join("");
     }
 
-    // --- Uhr & Intervalle ---
+    // --- Uhr, Intervalle & Direkt-Update bei App-Rückkehr ---
     function tick() {
       const now = new Date();
       document.getElementById("clock").textContent = now.toLocaleTimeString("de-DE", {
@@ -912,6 +994,12 @@
       });
       if (activeAlarm) updateAlarmBanner();
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        fetchDepartures();
+      }
+    });
 
     initUI();
     tick();
